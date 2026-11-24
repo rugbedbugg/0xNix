@@ -199,10 +199,9 @@ in
         vim.o.cursorlineopt = "number"
         -- Each number sits centred in a box with a space on either side. The
         -- box fits the buffer's last line number, with room for three digits
-        -- at least. A line closes the box off from the text. The signs sit
-        -- after the line, so an empty sign column does not push the number
-        -- off centre. A two digit number in a three digit box leans left by
-        -- half a cell, since a cell cannot split.
+        -- at least. The signs sit beside the box, before the line that
+        -- separates the gutter from the text. A two digit number in a three
+        -- digit box leans left by half a cell, since a cell cannot split.
         function _G.statuscolumn()
           local win = vim.g.statusline_winid
           -- Neovim draws the column even in windows with numbers off, such
@@ -222,7 +221,7 @@ in
           end
           local left = math.floor((width - #text) / 2)
           local box = " " .. (" "):rep(left) .. text .. (" "):rep(width - #text - left) .. " "
-          return box .. "%#LineNrSeparator#│%* %s"
+          return box .. "%s%#LineNrSeparator#│%* "
         end
         vim.o.statuscolumn = "%!v:lua.statuscolumn()"
 

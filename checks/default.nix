@@ -42,8 +42,34 @@ in
     ln -s ${
       applications.xdg.configFile."nvim/colors/0xNix.lua".source
     } "$XDG_CONFIG_HOME/nvim/colors/0xNix.lua"
+    cat > "$TMPDIR/gutter.lua" <<'LUA'
+    assert(vim.v.errmsg == "", vim.v.errmsg)
+    assert(vim.g.colors_name == "0xNix")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "first", "second" })
+    vim.wo.signcolumn = "yes"
+    local ns = vim.api.nvim_create_namespace("gutter-check")
+    vim.diagnostic.set(ns, 0, {
+      { lnum = 0, col = 0, message = "error", severity = vim.diagnostic.severity.ERROR },
+      { lnum = 1, col = 0, message = "warning", severity = vim.diagnostic.severity.WARN },
+    })
+    for row, sign in ipairs({ "E", "W" }) do
+      local gutter = vim.api.nvim_eval_statusline(vim.o.statuscolumn, {
+        winid = vim.api.nvim_get_current_win(),
+        use_statuscol_lnum = row,
+      }).str
+      local marker = assert(gutter:find(sign, 1, true), gutter)
+      local divider = assert(gutter:find("│", 1, true), gutter)
+      assert(marker < divider, gutter)
+    end
+    vim.wo.number = false
+    vim.wo.relativenumber = false
+    local gutter = vim.api.nvim_eval_statusline(vim.o.statuscolumn, {
+      use_statuscol_lnum = 1,
+    }).str
+    assert(not gutter:find("│", 1, true), gutter)
+    LUA
     ${applications.programs.neovim.finalPackage}/bin/nvim --headless \
-      -c 'lua assert(vim.v.errmsg == "", vim.v.errmsg); assert(vim.g.colors_name == "0xNix")' \
+      -c "lua local ok, err = pcall(dofile, '$TMPDIR/gutter.lua'); if not ok then print(err); vim.cmd.cquit() end" \
       -c 'qa!'
     touch "$out"
   '';
