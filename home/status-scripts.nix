@@ -560,15 +560,29 @@ let
     ${barHelpers}
     ${audioHelpers}
 
-    # One app name per stream recording from a mic.
+    # Echo cancellation keeps its capture nodes open without an app using
+    # the mic. Native PipeWire streams may keep their app name on the client
+    # instead of the stream.
     listeners() {
       jq -rn --argjson sources "$(pactl -f json list sources)" \
-        --argjson outputs "$(pactl -f json list source-outputs)" '
+        --argjson outputs "$(pactl -f json list source-outputs)" \
+        --argjson clients "$(pactl -f json list clients)" '
+        def name($stream; $client):
+          [$stream["application.name"], $client["application.name"],
+           $stream["application.process.binary"], $client["application.process.binary"],
+           $stream["node.description"], $stream["media.name"], $stream["node.name"]]
+          | map(select(type == "string" and length > 0))
+          | first // "Unidentified audio client";
         ($sources | map(select(.name | endswith(".monitor") | not) | .index)) as $mics
-        | $outputs[]
-        | select(.properties["media.name"] != "Peak detect")
-        | select(.source as $s | $mics | index($s))
-        | .properties["application.name"] // "?"'
+        | ($clients | map({key: (.index | tostring), value: .properties}) | from_entries) as $names
+        | [$outputs[]
+          | select(.properties["media.name"] != "Peak detect")
+          | select(.source as $s | $mics | index($s))
+          | select(((.properties["node.virtual"] | tostring) == "true"
+                    and (.properties["node.group"] // "" | startswith("echo-cancel-"))) | not)
+          | ((.client // .properties["client.id"] // .properties["pulse.client.id"]) | tostring) as $client
+          | name(.properties; $names[$client] // {})]
+        | unique[]'
     }
 
     show() {

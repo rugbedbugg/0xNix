@@ -8,6 +8,11 @@
 let
   plain = minimal.config.home-manager.users.example;
   applications = themed.config.home-manager.users.example;
+  scripts = import ../home/status-scripts.nix {
+    inherit pkgs;
+    osConfig = host.config;
+    palette = import ../palette.nix;
+  };
 in
 {
   rice-scope =
@@ -77,6 +82,66 @@ in
     inherit pkgs home;
     system = host.config.system.build.toplevel;
   };
+  special-toggle = import ./special-toggle.nix {
+    inherit pkgs;
+    palette = import ../palette.nix;
+  };
+  microphone =
+    pkgs.runCommand "microphone-status-check"
+      {
+        nativeBuildInputs = [
+          pkgs.bash
+          pkgs.gnused
+          pkgs.jq
+        ];
+      }
+      ''
+        sed '/^while :; do$/,$d' ${scripts.micStatus} > "$TMPDIR/mic-functions"
+        export fixtures="$TMPDIR/fixtures.json"
+        cat > "$fixtures" <<'JSON'
+        {
+          "sources": [{"index": 1, "name": "mic"}, {"index": 2, "name": "speaker.monitor"}],
+          "clients": [
+            {"index": 3, "properties": {"application.name": "Native recorder"}},
+            {"index": 4, "properties": {"application.process.binary": "fallback-recorder"}}
+          ],
+          "idle": [
+            {"source": 1, "properties": {"node.virtual": "true", "node.group": "echo-cancel-1-1"}},
+            {"source": 2, "properties": {"application.name": "Monitor reader"}},
+            {"source": 1, "properties": {"media.name": "Peak detect"}}
+          ],
+          "recording": [
+            {"source": 1, "properties": {"node.virtual": true, "node.group": "echo-cancel-1-1"}},
+            {"source": 1, "properties": {"application.name": "Browser"}},
+            {"source": 1, "properties": {"application.name": "Browser"}},
+            {"source": 1, "client": null, "properties": {"client.id": "3"}},
+            {"source": 1, "client": 4, "properties": {"application.name": ""}},
+            {"source": 1, "properties": {}},
+            {"source": 1, "corked": true, "properties": {"application.name": "Paused recorder"}},
+            {"source": 1, "properties": {"application.name": 123, "media.name": "Audio capture"}}
+          ]
+        }
+        JSON
+        ${pkgs.bash}/bin/bash <<'SH'
+        source "$TMPDIR/mic-functions"
+        pactl() {
+          case "$4" in
+            source-outputs) jq -c --arg name "$case_name" '.[$name]' "$fixtures" ;;
+            *) jq -c --arg name "$4" '.[$name]' "$fixtures" ;;
+          esac
+        }
+        case_name=idle
+        test -z "$(listeners)" || exit 1
+        case_name=recording
+        expected=$(printf '%s\n' "Audio capture" Browser "Native recorder" "Paused recorder" "Unidentified audio client" fallback-recorder)
+        actual=$(listeners) || exit 1
+        test "$actual" = "$expected" || {
+          printf 'Unexpected microphone listeners:\n%s\n' "$actual" >&2
+          exit 1
+        }
+        SH
+        touch "$out"
+      '';
   python-scripts =
     pkgs.runCommand "python-scripts-check"
       {
@@ -104,6 +169,18 @@ in
       ''
         luac -p ${home.xdg.configFile."hypr/hyprland.lua".source}
         python -m json.tool ${home.xdg.configFile."waybar/config".source} >/dev/null
+        python - ${pkgs.lib.escapeShellArg home.systemd.user.services.waybar-bottom.Service.ExecStart} <<'PY'
+        import json
+        import shlex
+        import sys
+
+        command = shlex.split(sys.argv[1])
+        with open(command[command.index("-c") + 1]) as source:
+            bar = json.load(source)
+        assert "custom/screenshare" in bar["modules-left"]
+        assert bar["custom/screenshare"]["format"] == "◉"
+        assert bar["power-profiles-daemon"]["format"] == "MOD {icon}"
+        PY
         export XDG_RUNTIME_DIR="$TMPDIR/runtime"
         export XDG_CACHE_HOME="$TMPDIR/cache"
         export XDG_CONFIG_HOME="$TMPDIR/config"

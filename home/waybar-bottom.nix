@@ -92,6 +92,55 @@ let
     done
   '';
 
+  # The portal names each screen-capture stream xdph-streaming-*. Camera
+  # streams have other names, so they do not light this indicator. Keep it
+  # on while a stream is paused too: the app still has capture access.
+  screenShareStatus = pkgs.writeShellScript "waybar-screenshare" ''
+    export PATH=${statPath}
+    ${barHelpers}
+
+    last=
+    while :; do
+      count=
+      if json=$(timeout 2 ${pkgs.pipewire}/bin/pw-dump 2>/dev/null) \
+        && count=$(printf '%s' "$json" | jq -ers '
+          if length != 1 then error("Expected one PipeWire snapshot") else .[0] end
+          |
+          if type != "array" then error("Expected PipeWire objects") else
+            [.[]
+              | if type != "object" or (.type | type) != "string"
+                then error("Invalid PipeWire object") else . end
+              | select(.type == "PipeWire:Interface:Node") | .info.props
+              | if type != "object" then error("Missing node properties") else . end
+              | select(.["media.class"] == "Video/Source")
+              | if has("media.name") then .["media.name"] else "" end
+              | if type != "string" then error("Invalid stream name") else . end
+              | select(startswith("xdph-streaming-"))]
+            | length
+          end' 2>/dev/null); then
+        if [ "$count" = 0 ]; then
+          text="Share OFF" class=off state="No portal capture streams"
+        else
+          text="Share ON" class=on state="Portal capture streams open"
+        fi
+        tooltip=$(
+          row State "$state"
+          row Streams "$count"
+          row Scope "Hyprland portal capture"
+          row Excludes "browser tab sharing and direct capture"
+        )
+      else
+        text="Share N/A" class=unavailable
+        tooltip=$(row State "PipeWire status unavailable")
+      fi
+      if [ "$class:$count" != "$last" ]; then
+        last="$class:$count"
+        emit "$text" "$tooltip" "$class"
+      fi
+      sleep 1
+    done
+  '';
+
   # The notification center button. swaync-client prints a line on every
   # change. The outer loop starts it again when swaync is not up yet or
   # restarts, so the button never goes blank. The tooltip shows the newest
@@ -265,6 +314,7 @@ let
         position = "bottom";
         height = geometry.bottomBar;
         modules-left = [
+          "custom/screenshare"
           "hyprland/window"
         ];
         modules-center = config.desktop.bottomBar.modulesCenter;
@@ -304,7 +354,7 @@ let
         # A click cycles through the profiles, which is the module's own
         # behaviour.
         power-profiles-daemon = {
-          format = "Mode {icon}";
+          format = "MOD {icon}";
           format-icons = {
             performance = "Perf";
             balanced = "Bal";
@@ -312,6 +362,11 @@ let
             default = "?";
           };
           tooltip = false;
+        };
+        "custom/screenshare" = {
+          exec = "${screenShareStatus}";
+          return-type = "json";
+          format = "◉";
         };
         "custom/notification" = {
           exec = "${notificationStatus}";
@@ -328,7 +383,7 @@ let
   bottomBarStyle = pkgs.writeText "waybar-bottom-style.css" ''
     * { font-family: "VGA", monospace; font-size: 13px; border-radius: 0; }
     window#waybar { background: ${palette.surface}; color: ${palette.text}; border-top: 2px solid ${palette.border}; }
-    #window, #custom-music, #custom-temp, #custom-brightness, #custom-bluetooth, #power-profiles-daemon, #custom-notification { padding: 0 10px; }
+    #window, #custom-music, #custom-temp, #custom-brightness, #custom-bluetooth, #power-profiles-daemon, #custom-screenshare, #custom-notification { padding: 0 10px; }
     /* The readings take the top bar's stat hues in the same order, from
        CPU through GPU. Grey marks anything that is off. A hot CPU turns
        yellow, then red. */
@@ -338,7 +393,11 @@ let
     #custom-brightness { color: ${palette.memory}; }
     #custom-bluetooth { color: ${palette.swap}; }
     #power-profiles-daemon { color: ${palette.gpu}; }
-    #custom-music.off, #custom-bluetooth.off, #custom-bluetooth.disabled, #custom-bluetooth.no-controller, #custom-notification.none, #custom-notification.dnd { color: ${palette.outline}; }
+    /* Centre the circular glyph's ink within its font's line box. */
+    #custom-screenshare { font-family: "DejaVuSansM Nerd Font Propo"; font-size: 20px; padding-bottom: 4px; }
+    #custom-screenshare.on { color: ${palette.alert}; }
+    #custom-screenshare.unavailable { color: ${palette.disk}; }
+    #custom-music.off, #custom-bluetooth.off, #custom-bluetooth.disabled, #custom-bluetooth.no-controller, #custom-screenshare.off, #custom-notification.none, #custom-notification.dnd { color: ${palette.outline}; }
     /* The same 2px white rule as every border in the rice, between the
        readings and the notification button. */
     #custom-notification { border-left: 2px solid ${palette.border}; }

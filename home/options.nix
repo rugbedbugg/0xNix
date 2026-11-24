@@ -66,6 +66,11 @@ in
             command = text "Raw shell launch command.";
             class = identifier;
             inherit workspace;
+            silent = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Assign the workspace without taking focus.";
+            };
           };
         }
       );
