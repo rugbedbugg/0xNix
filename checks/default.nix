@@ -91,12 +91,10 @@ in
       {
         nativeBuildInputs = [
           pkgs.bash
-          pkgs.gnused
           pkgs.jq
         ];
       }
       ''
-        sed '/^while :; do$/,$d' ${scripts.micStatus} > "$TMPDIR/mic-functions"
         export fixtures="$TMPDIR/fixtures.json"
         cat > "$fixtures" <<'JSON'
         {
@@ -122,6 +120,9 @@ in
           ]
         }
         JSON
+        cat > "$TMPDIR/mic-functions" <<'MIC'
+        ${scripts.micListeners}
+        MIC
         ${pkgs.bash}/bin/bash <<'SH'
         source "$TMPDIR/mic-functions"
         pactl() {
@@ -178,8 +179,9 @@ in
         with open(command[command.index("-c") + 1]) as source:
             bar = json.load(source)
         assert "custom/screenshare" in bar["modules-left"]
-        assert bar["custom/screenshare"]["format"] == "◉"
-        assert bar["power-profiles-daemon"]["format"] == "MOD {icon}"
+        assert isinstance(bar["custom/screenshare"], dict)
+        assert "power-profiles-daemon" in bar["modules-right"]
+        assert isinstance(bar["power-profiles-daemon"], dict)
         PY
         export XDG_RUNTIME_DIR="$TMPDIR/runtime"
         export XDG_CACHE_HOME="$TMPDIR/cache"

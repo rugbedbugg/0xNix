@@ -16,9 +16,8 @@
 # The plugin only works with the Qt it was built against. The tool and the
 # plugin here come from one nixpkgs, so the version test is what proves the
 # apps match them: it requires one Qt minor version in the whole system
-# closure. A Qt app taken from the unstable package set would add a second
-# one. The unstable profile packages in flake.nix are outside the system
-# closure. Their build fails on its own when Qt gets into them.
+# closure. Any Qt app pulled from an unstable package set adds a second
+# qtbase minor version and fails this check.
 {
   pkgs,
   home,

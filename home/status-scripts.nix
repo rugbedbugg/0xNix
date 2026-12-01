@@ -541,28 +541,10 @@ let
     done
   '';
 
-  # Mic module, shown beside the clock (micBarConfig in
-  # waybar-side-bars.nix). It always shows the
-  # default mic: "Mic ON" when live, "Mic OFF" when muted. The tooltip names
-  # the mic, its level and the apps recording from a mic. Speaker monitors
-  # don't count as recording, and neither do pavucontrol's level meters
-  # ("Peak detect" streams). Like the volume module, it redraws on
-  # PulseAudio events.
-  micStatus = pkgs.writeShellScript "waybar-mic" ''
-    export PATH=${
-      pkgs.lib.makeBinPath [
-        pkgs.pulseaudio
-        pkgs.jq
-        pkgs.coreutils
-        pkgs.gawk
-      ]
-    }
-    ${barHelpers}
-    ${audioHelpers}
-
-    # Echo cancellation keeps its capture nodes open without an app using
-    # the mic. Native PipeWire streams may keep their app name on the client
-    # instead of the stream.
+  # Echo cancellation keeps its capture nodes open without an app using
+  # the mic. Native PipeWire streams may keep their app name on the client
+  # instead of the stream.
+  micListeners = ''
     listeners() {
       jq -rn --argjson sources "$(pactl -f json list sources)" \
         --argjson outputs "$(pactl -f json list source-outputs)" \
@@ -584,6 +566,27 @@ let
           | name(.properties; $names[$client] // {})]
         | unique[]'
     }
+  '';
+
+  # Mic module, shown beside the clock (micBarConfig in
+  # waybar-side-bars.nix). It always shows the
+  # default mic: "Mic ON" when live, "Mic OFF" when muted. The tooltip names
+  # the mic, its level and the apps recording from a mic. Speaker monitors
+  # don't count as recording, and neither do pavucontrol's level meters
+  # ("Peak detect" streams). Like the volume module, it redraws on
+  # PulseAudio events.
+  micStatus = pkgs.writeShellScript "waybar-mic" ''
+    export PATH=${
+      pkgs.lib.makeBinPath [
+        pkgs.pulseaudio
+        pkgs.jq
+        pkgs.coreutils
+        pkgs.gawk
+      ]
+    }
+    ${barHelpers}
+    ${audioHelpers}
+    ${micListeners}
 
     show() {
       IFS='|' read -r name port level muted < <(device sources "$(pactl get-default-source)")
@@ -983,6 +986,7 @@ in
     diskStatus
     gpuStatus
     volumeStatus
+    micListeners
     micStatus
     camStatus
     clockStatus

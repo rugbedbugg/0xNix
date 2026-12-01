@@ -29,10 +29,22 @@ Keep the default terminal and scratch-terminal bindings or replace their option 
 ```sh
 nix flake check --no-build
 nix fmt -- --check $(git ls-files '*.nix')
-nix build --no-link .#checks.x86_64-linux.rice-scope
-nix build --no-link .#checks.x86_64-linux.python-scripts
-nix build --no-link .#checks.x86_64-linux.desktop-config
-nix build --no-link .#checks.x86_64-linux.themed-applications
+nix build --no-link \
+  .#checks.x86_64-linux.rice-scope \
+  .#checks.x86_64-linux.python-scripts \
+  .#checks.x86_64-linux.microphone \
+  .#checks.x86_64-linux.special-toggle \
+  .#checks.x86_64-linux.neovim-theme \
+  .#checks.x86_64-linux.desktop-config
+```
+
+Build the full-closure theme fixtures locally:
+
+```sh
+nix build --no-link \
+  .#checks.x86_64-linux.qt-theme \
+  .#checks.x86_64-linux.example-home \
+  .#checks.x86_64-linux.themed-applications
 ```
 
 Use the internal fictional fixtures only for validation. No system deployment, application package set, development shell or project template is exported.
