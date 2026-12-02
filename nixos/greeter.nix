@@ -35,7 +35,7 @@ let
       error_bg = "0x00000000";
       error_fg = "0x01${lib.toUpper palette.bare.alert}";
       # The one deliberate exception to this rice's no-animation rule.
-      animation = "matrix";
+      animation = "plankton";
       hide_borders = false;
       blank_box = true;
       # Matches waybar's clock format.
