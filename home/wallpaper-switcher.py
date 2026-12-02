@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compact wallpaper switcher.
 
-usage: wallpaper-switcher DIR CURRENT APPLY-CMD
+usage: wallpaper-switcher DIR CURRENT APPLY-CMD [LIVE-DIR]
 
 A strip of five thumbnails with the selected one, larger, in the middle,
 its name underneath, and a prompt line. Tab/Shift+Tab, Left/Right (or
@@ -139,24 +139,33 @@ class Thumbs:
             GLib.idle_add(self.on_ready, path)
 
 
+def load_items(directory, live_dir=None):
+    live_items = []
+    if live_dir and os.path.isdir(live_dir):
+        for name in sorted(os.listdir(live_dir), key=str.lower):
+            full = os.path.join(live_dir, name)
+            if name.lower().endswith(".png") and os.path.isfile(full):
+                scene = os.path.splitext(name)[0]
+                live_items.append((f"live:{scene}", f"{scene} [live]", os.path.realpath(full)))
+    static_items = []
+    if os.path.isdir(directory):
+        for name in sorted(os.listdir(directory), key=str.lower):
+            full = os.path.join(directory, name)
+            if name.lower().endswith(EXTENSIONS) and os.path.isfile(full) and not os.path.islink(full):
+                static_items.append((full, name, full))
+    return live_items + static_items
+
+
 class Switcher(Gtk.Box):
-    def __init__(self, directory, current, apply_cmd, close):
+    def __init__(self, directory, current, apply_cmd, close, live_dir=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         self.apply_cmd = apply_cmd
         self.close = close
-        self.paths = sorted(
-            (
-                os.path.join(directory, name)
-                for name in os.listdir(directory)
-                if name.lower().endswith(EXTENSIONS)
-                and os.path.isfile(os.path.join(directory, name))
-                and not os.path.islink(os.path.join(directory, name))
-            ),
-            key=lambda p: os.path.basename(p).lower(),
-        )
-        self.shown = list(self.paths)
+        self.items = load_items(directory, live_dir)
+        self.shown = list(self.items)
         self.query = ""
-        self.index = self.shown.index(current) if current in self.shown else 0
+        targets = [item[0] for item in self.shown]
+        self.index = targets.index(current) if current in targets else 0
         self.scroll_dx = 0.0
         self.thumbs = Thumbs(self.thumb_ready)
 
@@ -193,7 +202,7 @@ class Switcher(Gtk.Box):
         status.pack_end(self.count, False, False, 0)
         self.pack_start(status, False, False, 0)
 
-        self.thumbs.fill(self.paths[self.index :] + self.paths[: self.index])
+        self.thumbs.fill([item[2] for item in self.items[self.index :] + self.items[: self.index]])
         self.refresh()
 
     # -- state -------------------------------------------------------------
@@ -215,24 +224,24 @@ class Switcher(Gtk.Box):
         keep = self.selected()
         self.query = query
         terms = query.lower().split()
-        self.shown = [p for p in self.paths if all(t in os.path.basename(p).lower() for t in terms)]
+        self.shown = [item for item in self.items if all(t in item[1].lower() for t in terms)]
         self.index = self.shown.index(keep) if keep in self.shown else 0
         self.refresh()
 
     def apply(self, close):
-        path = self.selected()
-        if path:
-            subprocess.Popen([self.apply_cmd, "set", path])
+        item = self.selected()
+        if item:
+            subprocess.Popen([self.apply_cmd, "set", item[0]])
             if close:
                 self.close()
 
     # -- drawing -----------------------------------------------------------
 
     def refresh(self):
-        path = self.selected()
+        item = self.selected()
         self.prompt.set_text(f"Wallpaper: {self.query}_")
         self.count.set_text(f"{self.index + 1} / {len(self.shown)}" if self.shown else "0 / 0")
-        self.name.set_text(os.path.basename(path) if path else "no match")
+        self.name.set_text(item[1] if item else "no match")
         for offset, box, image in self.slots:
             i = self.index + offset
             style = box.get_style_context()
@@ -244,14 +253,18 @@ class Switcher(Gtk.Box):
             style.remove_class("empty")
             if offset == 0:
                 style.add_class("selected")
-            pair = self.thumbs.get(self.shown[i])
+            pair = self.thumbs.get(self.shown[i][2])
             if pair:
                 image.set_from_pixbuf(pair[0] if offset == 0 else pair[1])
             else:
                 image.clear()
 
     def thumb_ready(self, path):
-        visible = {self.shown[self.index + o] for o, _, _ in self.slots if 0 <= self.index + o < len(self.shown)}
+        visible = {
+            self.shown[self.index + o][2]
+            for o, _, _ in self.slots
+            if 0 <= self.index + o < len(self.shown)
+        }
         if path in visible:
             self.refresh()
         return False
@@ -319,10 +332,13 @@ class Switcher(Gtk.Box):
 
 
 def main():
-    if len(sys.argv) != 4:
-        sys.exit("usage: wallpaper-switcher DIR CURRENT APPLY-CMD")
-    directory, current, apply_cmd = sys.argv[1:]
+    if len(sys.argv) not in (4, 5):
+        sys.exit("usage: wallpaper-switcher DIR CURRENT APPLY-CMD [LIVE-DIR]")
+    directory, current, apply_cmd = sys.argv[1:4]
+    live_dir = sys.argv[4] if len(sys.argv) == 5 else None
     directory = os.path.realpath(directory)
+    if current and not current.startswith("live:"):
+        current = os.path.realpath(current)
 
     # The Wayland app-id Hyprland's window rules match on.
     GLib.set_prgname(APP_ID)
@@ -338,7 +354,7 @@ def main():
     window.set_decorated(False)
     window.set_resizable(False)
     window.add_events(Gdk.EventMask.SCROLL_MASK | Gdk.EventMask.SMOOTH_SCROLL_MASK)
-    switcher = Switcher(directory, os.path.realpath(current) if current else "", apply_cmd, window.destroy)
+    switcher = Switcher(directory, current, apply_cmd, window.destroy, live_dir=live_dir)
     window.add(switcher)
     window.connect("key-press-event", switcher.on_key)
     window.connect("scroll-event", switcher.on_scroll)

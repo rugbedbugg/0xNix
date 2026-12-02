@@ -21,6 +21,7 @@ Keep application installation, language servers, development environments and ma
 - Set `desktop.overlays` for application toggles. Add companion window classes with `desktop.overlayWindows` to share the frame and reload geometry.
 - Extend the bottom bar with `desktop.bottomBar.modules`, `modulesCenter`, `modulesRight` and `style`.
 - Add executables to `desktop.wallpaperHooks` to receive the selected image path.
+- Add `{ name, preview, command }` entries to `desktop.liveWallpapers` to list live background scenes alongside static images in the wallpaper switcher.
 
 Keep the default terminal and scratch-terminal bindings or replace their option lists. Use unique toggle classes, workspace names and binding keys.
 

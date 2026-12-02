@@ -101,6 +101,25 @@ in
       default = [ ];
       description = "Executables called with the selected wallpaper path.";
     };
+    liveWallpapers = lib.mkOption {
+      description = "Procedural or animated wallpapers shown alongside static images in the switcher.";
+      default = [ ];
+      type = lib.types.listOf (
+        lib.types.submodule {
+          options = {
+            name = lib.mkOption {
+              type = lib.types.strMatching "[A-Za-z0-9_-]+";
+              description = "Scene identifier.";
+            };
+            preview = lib.mkOption {
+              type = lib.types.path;
+              description = "Preview image shown in the switcher and passed to wallpaperHooks.";
+            };
+            command = text "Long-running shell command that draws the background surface.";
+          };
+        }
+      );
+    };
     applicationThemes.zapfast.enable = lib.mkEnableOption "ZapFast theme files";
     keyNames = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
