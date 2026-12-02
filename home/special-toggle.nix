@@ -10,11 +10,10 @@ let
   app = cmd: "${pkgs.uwsm}/bin/uwsm-app -- ${pkgs.runtimeShell} -c ${pkgs.lib.escapeShellArg cmd}";
 
   # A toggle for the special workspace that holds one app's window. The
-  # first press launches the app. Later presses show or hide the workspace.
-  # Show the workspace before launching, since a non-silent window rule can
-  # reveal it as soon as the window maps. One controller waits up to 10s for
-  # that window. Further presses update its intent without launching another
-  # copy. Reconcile that intent when the window maps or the wait ends.
+  # first press launches the app and waits up to 10s for its window before
+  # revealing and focusing the workspace, so an empty special workspace is
+  # never opened ahead of the app. Later presses show or hide the workspace
+  # immediately, or update the pending intent while a launch is in flight.
   mkSpecialToggle =
     {
       class,
@@ -96,7 +95,9 @@ let
         *) exit 1 ;;
       esac
       address=$(window) || exit 1
-      set_visibility "$intent" || exit 1
+      if [ "$intent" = hide ] || [ -n "$address" ]; then
+        set_visibility "$intent" || exit 1
+      fi
       printf '%s\n' "$intent" > "$state/intent" || exit 1
       if [ -z "$leader" ] || [ "$intent" = hide ]; then
         exit 0
@@ -117,8 +118,8 @@ let
       case "$intent" in
         hide) set_visibility hide || exit 1 ;;
         show)
-          current=$(visibility) || exit 1
-          if [ -n "$address" ] && [ "$current" = show ]; then
+          if [ -n "$address" ]; then
+            set_visibility show || exit 1
             reply=$($hyprctl dispatch "hl.dsp.focus({ window = \"address:$address\" })") || exit 1
             [ "$reply" = ok ] || exit 1
           fi

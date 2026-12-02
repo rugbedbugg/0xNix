@@ -42,6 +42,8 @@ let
         elif command == "map":
             state["window"] = True
             state["shown"] = True
+        elif command == "map-silent":
+            state["window"] = True
         elif command == "launch":
             state["launches"] += 1
             state["launch_was_shown"] = state["shown"]
@@ -69,8 +71,15 @@ let
         with (root / "ready").open("w") as ready:
             ready.write("ready\n")
         with (root / "map").open() as gate:
-            if gate.read(1) == "q":
+            action = gate.read(1)
+            if action == "q":
                 raise SystemExit(0)
+            if action == "s":
+                subprocess.run(["${hyprctl}/bin/hyprctl", "map-silent"], check=True)
+                raise SystemExit(0)
+    if os.environ["SPECIAL_LAUNCH_MODE"] == "silent":
+        subprocess.run(["${hyprctl}/bin/hyprctl", "map-silent"], check=True)
+        raise SystemExit(0)
     subprocess.run(["${hyprctl}/bin/hyprctl", "map"], check=True)
   '';
   flock = pkgs.writeShellScriptBin "flock" ''
@@ -148,15 +157,17 @@ pkgs.runCommand "special-toggle-check" { nativeBuildInputs = [ pkgs.python3 ]; }
       result = process.wait(timeout=30)
       assert (result == 0) == success, result
 
-  root, env = fixture()
-  finish(start(env))
-  current = state(root)
-  assert current["shown"] and current["window"] and current["launch_was_shown"], current
-  assert current["launches"] == 1 and current["focuses"] == 1, current
-  finish(start(env))
-  assert not state(root)["shown"]
-  finish(start(env))
-  assert state(root)["shown"] and state(root)["launches"] == 1
+  for mode in ["fast", "silent"]:
+      root, env = fixture(mode=mode)
+      finish(start(env))
+      current = state(root)
+      assert current["shown"] and current["window"] and not current["launch_was_shown"], current
+      assert current["launches"] == 1 and current["focuses"] == 1, current
+      assert current["toggles"] == (1 if mode == "silent" else 0), current
+      finish(start(env))
+      assert not state(root)["shown"]
+      finish(start(env))
+      assert state(root)["shown"] and state(root)["launches"] == 1
 
   for presses, expected in [(1, False), (2, True)]:
       root, env = fixture(mode="manual")
@@ -194,7 +205,7 @@ pkgs.runCommand "special-toggle-check" { nativeBuildInputs = [ pkgs.python3 ]; }
       assert not state(root)["shown"]
       configure(root, map_after_query=True)
       finish(start(env))
-      os.write(gate, b"q")
+      os.write(gate, b"s")
       finish(leader)
       current = state(root)
       assert current["shown"] and current["query_map_race"], current
@@ -205,7 +216,7 @@ pkgs.runCommand "special-toggle-check" { nativeBuildInputs = [ pkgs.python3 ]; }
 
   for endpoint in ["monitors", "clients", "dispatch"]:
       for failure in ["text", "json", "exit"]:
-          root, env = fixture(fail={endpoint: failure})
+          root, env = fixture(window=(endpoint == "dispatch"), fail={endpoint: failure})
           finish(start(env), success=False)
           current = state(root)
           assert current["toggles"] == 0 and current["launches"] == 0, current
@@ -252,17 +263,15 @@ pkgs.runCommand "special-toggle-check" { nativeBuildInputs = [ pkgs.python3 ]; }
   root, env = fixture()
   env["SPECIAL_UNLOCK_FAILURE"] = "1"
   finish(start(env), success=False)
-  assert state(root)["launches"] == 0
+  assert state(root)["launches"] == 0 and not state(root)["shown"]
   del env["SPECIAL_UNLOCK_FAILURE"]
   finish(start(env))
-  assert not state(root)["shown"]
+  assert state(root)["shown"] and state(root)["launches"] == 1
 
   root, env = fixture(mode="never")
   finish(start(env))
   current = state(root)
-  assert current["shown"] and not current["window"] and current["focuses"] == 0, current
-  finish(start(env))
-  assert not state(root)["shown"]
+  assert not current["shown"] and not current["window"] and current["focuses"] == 0, current
   env["SPECIAL_LAUNCH_MODE"] = "fast"
   finish(start(env))
   assert state(root)["shown"] and state(root)["launches"] == 2
