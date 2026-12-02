@@ -1,5 +1,9 @@
 {
-  home-manager.users.example.desktop.applicationThemes.zapfast.enable = true;
+  services.tailscale.enable = true;
+  home-manager.users.example.desktop.applicationThemes = {
+    agy.enable = true;
+    zapfast.enable = true;
+  };
   home-manager.users.example.programs = {
     vim.enable = true;
     neovim.enable = true;
@@ -9,5 +13,6 @@
     zathura.enable = true;
     tmux.enable = true;
     mpv.enable = true;
+    rmpc.enable = true;
   };
 }

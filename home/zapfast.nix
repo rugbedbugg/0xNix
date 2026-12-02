@@ -21,11 +21,24 @@
 {
   config,
   lib,
+  pkgs,
   palette,
   ...
 }:
+let
+  wallpaperSync = pkgs.writeShellScript "chat-wallpaper-sync" ''
+    for settings in "${config.xdg.stateHome}"/zapfast/accounts/*/settings.json; do
+      [ -f "$settings" ] || continue
+      copy=$(${pkgs.jq}/bin/jq -r '.wallpaper_image // empty' "$settings")
+      case "$copy" in
+        "${config.xdg.stateHome}"/zapfast/accounts/*/wallpaper.*) ${pkgs.coreutils}/bin/cp -f -- "$1" "$copy" ;;
+      esac
+    done
+  '';
+in
 {
   config = lib.mkIf config.desktop.applicationThemes.zapfast.enable {
+    desktop.wallpaperHooks = [ wallpaperSync ];
     xdg.configFile."zapfast/themes/0xNix.json".text = builtins.toJSON {
       base = "dark";
       colors = {

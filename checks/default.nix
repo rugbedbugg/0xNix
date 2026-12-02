@@ -33,6 +33,15 @@ in
     assert !(plain.xdg.configFile ? "lf/colors");
     assert !(plain.xdg.configFile ? "mpv/mpv.conf");
     assert !(plain.xdg.configFile ? "zapfast/themes/0xNix.json");
+    assert !(builtins.any (p: (p.name or "") == "agy-statusline") plain.home.packages);
+    assert !(plain.desktop.bottomBar.modules ? "custom/music");
+    assert !(plain.desktop.bottomBar.modules ? "custom/vpn");
+    assert host.config.services.greetd.enable;
+    assert host.config.programs.ly-lock.enable;
+    assert host.config.environment.etc ? "ly/config.ini";
+    assert host.config.console.font == "default8x16";
+    assert plain.services.hypridle.enable;
+    assert builtins.length plain.desktop.liveWallpapers == 6;
     pkgs.writeText "rice-scope" "Desktop rice without general applications\n";
   example-home = home.home.activationPackage;
   themed-applications = applications.home.activationPackage;

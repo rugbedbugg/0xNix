@@ -21,6 +21,27 @@
         "type": "github"
       }
     },
+    "ly-lock": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796202687,
+        "narHash": "sha256-4nrL8QUFidDoXrE6/Vh/Ak6hdYEIY1RICeCsUff1gVk=",
+        "owner": "rugbedbugg",
+        "repo": "ly-lock",
+        "rev": "4d2e5e6364cd10d72f7c60d2872aa2075fc6fbc3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rugbedbugg",
+        "ref": "main",
+        "repo": "ly-lock",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795963614,
@@ -40,6 +61,7 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "ly-lock": "ly-lock",
         "nixpkgs": "nixpkgs"
       }
     }

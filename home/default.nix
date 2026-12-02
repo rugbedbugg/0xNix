@@ -9,8 +9,11 @@
     ./waybar.nix
     ./waybar-side-bars.nix
     ./waybar-bottom.nix
+    ./waybar-music.nix
+    ./waybar-vpn.nix
     ./floating.nix
     ./keybinds.nix
+    ./ly-lock.nix
     ./media.nix
     ./mpv.nix
     ./files.nix
@@ -20,6 +23,7 @@
     ./qt.nix
     ./zathura.nix
     ./zapfast.nix
+    ./agy-statusline.nix
     ./nvim.nix
     ./vim.nix
     ./tmux.nix

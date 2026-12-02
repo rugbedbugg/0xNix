@@ -4,6 +4,7 @@ TTY-themed desktop rice for Hyprland on NixOS.
 
 ## Modules
 
+- Import `nixosModules.default` in the host configuration for the CRT-shaded `ly-lock` greeter, lock screen theme and VGA console font. Set `desktop.greeter.user` to prefill the login user.
 - Import `homeManagerModules.default` through the NixOS Home Manager module.
 - Configure the compositor, UWSM, audio and portals in the host configuration. The rice reads NixOS options through `osConfig`.
 - Set the account, home directory and state versions separately.
@@ -14,9 +15,10 @@ Keep application installation, language servers, development environments and ma
 ## Appearance and interaction
 
 - Keep the shared colours in `palette.nix`.
-- Use the bars, launcher, notifications, wallpaper switcher, minimap and CRT controls as one desktop layout.
+- Use the bars, launcher, notifications, wallpaper switcher, minimap, CRT controls and `ly-lock` lock screen as one desktop layout.
 - Style foot, Fish, Starship, GTK and Qt with the VGA-inspired palette.
-- Enable optional applications separately to apply their Vim, Neovim, lf, fastfetch, btop, tmux, Zathura and mpv themes. Enable `desktop.applicationThemes.zapfast.enable` to write the ZapFast theme without installing it.
+- Enable optional applications separately to apply their Vim, Neovim, lf, fastfetch, btop, tmux, Zathura, mpv, rmpc and Tailscale themes or bar modules. Enable `desktop.applicationThemes.zapfast.enable` or `desktop.applicationThemes.agy.enable` to write their theme files without installing the apps.
+- Call `lib.mkMpvHome` when a separate app needs a themed `MPV_HOME` with a custom `wayland-app-id`.
 - Set `desktop.launches` for tiled and floating application bindings. Supply raw shell commands. The launcher wraps each command in UWSM once.
 - Set `desktop.overlays` for application toggles. Add companion window classes with `desktop.overlayWindows` to share the frame and reload geometry.
 - Extend the bottom bar with `desktop.bottomBar.modules`, `modulesCenter`, `modulesRight` and `style`.

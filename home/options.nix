@@ -120,7 +120,10 @@ in
         }
       );
     };
-    applicationThemes.zapfast.enable = lib.mkEnableOption "ZapFast theme files";
+    applicationThemes = {
+      agy.enable = lib.mkEnableOption "Antigravity CLI status line";
+      zapfast.enable = lib.mkEnableOption "ZapFast theme files";
+    };
     keyNames = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
       default = { };

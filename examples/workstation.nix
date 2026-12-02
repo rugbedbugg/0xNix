@@ -13,6 +13,7 @@
     enable = true;
     withUWSM = true;
   };
+  desktop.greeter.user = "example";
   services.pipewire = {
     enable = true;
     pulse.enable = true;
