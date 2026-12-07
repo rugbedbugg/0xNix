@@ -96,6 +96,7 @@ in
         }
       );
     };
+    wallpaper.enable = lib.mkEnableOption "wallpaper daemon and switcher";
     wallpaperHooks = lib.mkOption {
       type = lib.types.listOf lib.types.path;
       default = [ ];

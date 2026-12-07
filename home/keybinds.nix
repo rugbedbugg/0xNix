@@ -236,7 +236,6 @@ let
     "CTRL + ALT + V"
     "CTRL + SUPER + SHIFT + R"
     "CTRL + SUPER + SHIFT + L"
-    "SUPER + SHIFT + W"
     "SUPER + SHIFT + T"
     "XF86AudioPlay"
     "XF86AudioNext"
@@ -267,6 +266,7 @@ let
         "up"
         "down"
       ]
+  ++ lib.optional config.desktop.wallpaper.enable "SUPER + SHIFT + W"
   ++ lib.concatMap (number: [
     "SUPER + ${toString number}"
     "SUPER + ALT + ${toString number}"

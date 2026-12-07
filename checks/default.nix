@@ -36,12 +36,16 @@ in
     assert !(builtins.any (p: (p.name or "") == "agy-statusline") plain.home.packages);
     assert !(plain.desktop.bottomBar.modules ? "custom/music");
     assert !(plain.desktop.bottomBar.modules ? "custom/vpn");
+    assert !plain.desktop.wallpaper.enable;
+    assert !(plain.systemd.user.services ? wallpaper);
+    assert applications.desktop.wallpaper.enable;
+    assert applications.systemd.user.services ? wallpaper;
     assert host.config.services.greetd.enable;
     assert host.config.programs.ly-lock.enable;
     assert host.config.environment.etc ? "ly/config.ini";
     assert host.config.console.font == "default8x16";
     assert plain.services.hypridle.enable;
-    assert builtins.length plain.desktop.liveWallpapers == 6;
+    assert builtins.length applications.desktop.liveWallpapers == 6;
     pkgs.writeText "rice-scope" "Desktop rice without general applications\n";
   example-home = home.home.activationPackage;
   themed-applications = applications.home.activationPackage;

@@ -1,8 +1,11 @@
 {
   services.tailscale.enable = true;
-  home-manager.users.example.desktop.applicationThemes = {
-    agy.enable = true;
-    zapfast.enable = true;
+  home-manager.users.example.desktop = {
+    wallpaper.enable = true;
+    applicationThemes = {
+      agy.enable = true;
+      zapfast.enable = true;
+    };
   };
   home-manager.users.example.programs = {
     vim.enable = true;

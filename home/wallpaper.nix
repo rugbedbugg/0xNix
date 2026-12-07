@@ -120,9 +120,11 @@ let
       ${lib.concatMapStringsSep "\n" (
         item: "printf '%s\\n' ${lib.escapeShellArg "live:${item.name}"}"
       ) liveWallpapers}
-      ${pkgs.findutils}/bin/find "$dir" -maxdepth 1 -type f \
-          -iregex '.*\.\(jpe?g\|png\|webp?\|gif\|bmp\)' -printf '%f\n' \
-        | ${pkgs.coreutils}/bin/sort -f
+      if [ -d "$dir" ]; then
+        ${pkgs.findutils}/bin/find "$dir" -maxdepth 1 -type f \
+            -iregex '.*\.\(jpe?g\|png\|webp?\|gif\|bmp\)' -printf '%f\n' \
+          | ${pkgs.coreutils}/bin/sort -f
+      fi
     }
     current() {
       if [ -s "$live" ]; then
@@ -199,7 +201,7 @@ let
   '';
 in
 {
-  config = {
+  config = lib.mkIf config.desktop.wallpaper.enable {
     home.packages = [ wallpaper ];
 
     systemd.user.services.wallpaper = {
