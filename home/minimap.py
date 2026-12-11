@@ -37,7 +37,7 @@ gi.require_version("GLibUnix", "2.0")
 gi.require_version("GtkLayerShell", "0.1")
 gi.require_version("Pango", "1.0")
 gi.require_version("PangoCairo", "1.0")
-from gi.repository import (  # noqa: E402
+from gi.repository import (
     Gdk,
     GdkPixbuf,
     Gio,
