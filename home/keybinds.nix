@@ -50,11 +50,13 @@ let
   # stdin, so deleting the file afterwards is safe.
   crt = import ./crt-control.nix { inherit pkgs; };
   screenshotRegion = pkgs.writeShellScript "screenshot-region" ''
+    session_path=$PATH
     export PATH=${
       lib.makeBinPath [
         pkgs.bash
         pkgs.coreutils
         pkgs.procps
+        pkgs.systemd
         pkgs.util-linux
         pkgs.netpbm
         pkgs.grim
@@ -111,7 +113,7 @@ let
     [ -e "$hidden" ] && ${crt.show}
     rm -f "$hidden"
     pkill -x wayfreeze
-    [ -s "$shot" ] && ${app "${config.programs.satty.package}/bin/satty --filename -"} <"$shot" 9>&-
+    [ -s "$shot" ] && PATH="''${session_path:+$session_path:}$PATH" ${app "${config.programs.satty.package}/bin/satty --filename -"} <"$shot" 9>&-
   '';
   screenshot = pkgs.writeShellScript "screenshot" ''
     ${pkgs.coreutils}/bin/mkdir -p "${screenshotDir}"
